@@ -1,13 +1,21 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import Header from "../components/header";
+import Radio from "../components/radio";
+import CheckBoxes from "../components/checkboxes";
+import Dropdown from "../components/dropdown";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "portlight" },
+    { name: "description", content: "Welcome Portlight data visualization app!" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return <>
+    <Header/>
+    <Radio />
+    <CheckBoxes />
+    <Dropdown />
+  </>;
 }
