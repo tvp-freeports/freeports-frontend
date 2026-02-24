@@ -1,5 +1,5 @@
 
-const API_ENDPOINT: string = "http://127.0.0.1:3000"
+export const API_ENDPOINT: string = "http://127.0.0.1:3000"
 
 export const fetchInvestments = async (
   groupBy: string | null,
@@ -48,3 +48,13 @@ export const fetchDetails = async (
     );
     return res.json();
 };
+
+
+function mapApiToAggregated(data: any): AggregatedInvestments[] {
+  return data.map((item: any) => ({
+    tot_market_value_corrected: item["Total market value corrected"],
+    tot_market_value_raw: item["Total market value raw"],
+    fund: item["Fund"],
+    associated_bank: item["Associated bank"],
+  }));
+}
