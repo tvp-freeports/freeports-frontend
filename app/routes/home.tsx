@@ -6,8 +6,8 @@ import CheckBoxes from "../components/checkboxes";
 import Dropdown from "../components/dropdown";
 import SelectGroupBy from "../components/SelectGroupBy"
 import SelectListsInvestee from "../components/SelectListsInvestee"
+import SelectDetailInvestments from "../components/SelectDetailInvestments"
 import type {
-  AggregatedInvestments,
   Investment,
   ListInvestee,
   GroupBy
@@ -15,6 +15,7 @@ import type {
 
 
 const AggregateInvestmentsChart = React.lazy(() => import('../components/AggregateInvestmentsChart'));
+const InvestmentsTable = React.lazy(() => import('../components/InvestmentsTable'));
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -34,8 +35,7 @@ export default function Home({
   const [groupBy, setGroupBy] = useState<GroupBy | null>(null);
   const [lists, setLists] = useState<ListInvestee[]>([]);
   const [investments, setInvestments] = useState<Investment[]>([]);
-  const [detail_selection, setDetailSelection] = useState<string[]>([]);
-  const [detail_selected, setDetailSelected] = useState<string | null>(null);
+  const [detailSelected, setDetailSelected] = useState<string | null>(null);
   
 
   return <>
@@ -43,6 +43,9 @@ export default function Home({
     <SelectGroupBy groupBy={groupBy} setGroupBy={setGroupBy} />
     <SelectListsInvestee lists={lists} setLists={setLists}/>
     <AggregateInvestmentsChart groupBy={groupBy} lists={lists} />
+    <SelectDetailInvestments lists={lists} groupBy={groupBy} detailSelected={detailSelected} setDetailSelected={setDetailSelected} />
+    <InvestmentsTable lists={lists} groupBy={groupBy} detailSelected={detailSelected} />
+    {/* <DetailedTable groupBy={groupBy} lists={lists} /> */}
     {/* <Radio />
     <CheckBoxes />
     <Dropdown /> */}

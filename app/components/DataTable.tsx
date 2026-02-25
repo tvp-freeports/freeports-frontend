@@ -33,6 +33,7 @@ const DataTable: React.FC<Props> = ({ data }) => {
       config={{
         responsive: true,
       }}
+      style={{ width: "80%" }}
     />
   );
 };

@@ -9,12 +9,13 @@ type Props = {
   lists: ListInvestee[];
 };
 
+
 export default function AggregatedInvestmentsChart({ groupBy, lists }: Props) {
     const [agg_invest, setAggInvest] = useState<AggregatedInvestments[]>([]);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!groupBy || lists.length === 0) return; // nothing to fetch
+        if (lists.length === 0) return; // nothing to fetch
 
         setLoading(true);
 
@@ -35,10 +36,10 @@ export default function AggregatedInvestmentsChart({ groupBy, lists }: Props) {
             console.error(err);
             setLoading(false);
         });
-    }, [groupBy, lists]);
+    }, [lists]);
 
     if (loading) return <p>Loading...</p>;
-    if (!agg_invest.length) return <p>No agg_invest yet</p>;
+    if (!agg_invest.length || groupBy === null) return <p>No agg_invest yet</p>;
 
     // Example: plot total corrected market value per fund
     const x = agg_invest.map((d) => d.fund);
