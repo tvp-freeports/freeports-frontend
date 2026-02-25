@@ -6,10 +6,5 @@ import {
 } from "@react-router/dev/routes";
 
 export default [
-    index("routes/home.tsx"),
-    // layout("routes/mode.tsx",[
-    //     index("routes/home.tsx"),
-    //     route("banks", "routes/banks.tsx"),
-    //     route("funds", "routes/funds.tsx")
-    // ])
+    index("routes/dashboard.tsx")
 ] satisfies RouteConfig;

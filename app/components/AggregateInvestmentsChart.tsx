@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Plot from "react-plotly.js";
 import { GroupBy, ListInvestee, mapApiToAggregated } from "~/types";
 import type { AggregatedInvestments } from "~/types";
-import { API_ENDPOINT } from "~/services/api"
+import { API_ENDPOINT } from "~/api"
 
 type Props = {
   groupBy: GroupBy | null;

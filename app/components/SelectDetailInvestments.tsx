@@ -2,11 +2,11 @@
 import { GroupBy, ListInvestee } from "~/types";
 import type { Dispatch, SetStateAction } from "react";
 import { useState, useEffect } from "react";
-import { API_ENDPOINT } from "~/services/api"
+import { API_ENDPOINT } from "~/api"
 
 type Props = {
   lists: ListInvestee[];
-  groupBy: GroupBy;
+  groupBy: GroupBy | null;
   detailSelected: string | null;
   setDetailSelected: Dispatch<SetStateAction<string | null>>;
 };

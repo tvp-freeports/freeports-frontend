@@ -1,9 +1,6 @@
-import type { Route } from "./+types/home";
+import type { Route } from "./+types/dashboard";
 import React, { useState} from "react";
 import Header from "../components/header";
-import Radio from "../components/radio";
-import CheckBoxes from "../components/checkboxes";
-import Dropdown from "../components/dropdown";
 import SelectGroupBy from "../components/SelectGroupBy"
 import SelectListsInvestee from "../components/SelectListsInvestee"
 import SelectDetailInvestments from "../components/SelectDetailInvestments"
@@ -26,15 +23,9 @@ export function meta({}: Route.MetaArgs) {
 
 
 
-export default function Home({
-    loaderData,
-    actionData,
-    params,
-    matches,
-  }: Route.ComponentProps ) {
+export default function Home() {
   const [groupBy, setGroupBy] = useState<GroupBy | null>(null);
   const [lists, setLists] = useState<ListInvestee[]>([]);
-  const [investments, setInvestments] = useState<Investment[]>([]);
   const [detailSelected, setDetailSelected] = useState<string | null>(null);
   
 
@@ -45,9 +36,5 @@ export default function Home({
     <AggregateInvestmentsChart groupBy={groupBy} lists={lists} />
     <SelectDetailInvestments lists={lists} groupBy={groupBy} detailSelected={detailSelected} setDetailSelected={setDetailSelected} />
     <InvestmentsTable lists={lists} groupBy={groupBy} detailSelected={detailSelected} />
-    {/* <DetailedTable groupBy={groupBy} lists={lists} /> */}
-    {/* <Radio />
-    <CheckBoxes />
-    <Dropdown /> */}
   </>;
 }
