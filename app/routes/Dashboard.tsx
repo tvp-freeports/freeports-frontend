@@ -1,6 +1,6 @@
 import type { Route } from "./+types/dashboard";
 import React, { useState} from "react";
-import Header from "../components/header";
+import Header from "../components/Header";
 import SelectGroupBy from "../components/SelectGroupBy"
 import SelectListsInvestee from "../components/SelectListsInvestee"
 import SelectDetailInvestments from "../components/SelectDetailInvestments"
