@@ -1,0 +1,53 @@
+# Publishes the static site on GitHub Pages — only when started by hand (Actions → Pages → Run
+# workflow): nothing is published by a push. The repository's Pages source must be "GitHub
+# Actions". The api_url input becomes config.json's default backend.
+name: Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Default backend URL (empty keeps the build's config.json)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      # Pages serves a project site under /<repository>/.
+      - run: BASE_PATH="/${GITHUB_REPOSITORY#*/}/" npm run build
+      - name: config.json
+        if: inputs.api_url != ''
+        env:
+          API_URL: ${{ inputs.api_url }}
+        run: node -e 'require("fs").writeFileSync("build/client/config.json", JSON.stringify({api_url: process.env.API_URL, nodes: []}, null, 2) + "\n")'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,4 +1,14 @@
-.react-router
-build
-node_modules
-README.md
+# Only what the build reads.
+*
+!package.json
+!package-lock.json
+!app/
+!public/
+!scripts/
+!react-router.config.ts
+!vite.config.ts
+!tsconfig.json
+!deploy/image/
+app/**/*.test.ts
+app/**/*.test.tsx
+app/testing/

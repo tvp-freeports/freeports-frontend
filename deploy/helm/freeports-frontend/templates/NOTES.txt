@@ -1,0 +1,6 @@
+Portlight is served by the Service {{ include "freeports-frontend.fullname" . }} (port {{ .Values.service.port }}).
+{{- if .Values.apiUrl }}
+It reads {{ .Values.apiUrl }} by default: that backend must allow this site's origin (CORS).
+{{- else }}
+No apiUrl is set: visitors start on http://localhost:3000 and pick a node in the page.
+{{- end }}

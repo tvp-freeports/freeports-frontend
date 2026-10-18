@@ -1,0 +1,22 @@
+# Portlight alone. Copy .env.example to .env and set the backend; then
+#   docker compose up -d      (builds the image from this repository the first time)
+# The backend runs elsewhere, possibly run by someone else: only its URL is needed here, and it
+# must allow this site's origin in its CORS setting (default: any origin).
+name: freeports-frontend
+
+services:
+  frontend:
+    image: freeports-frontend:${FREEPORTS_FRONTEND_TAG:-0.1.0}
+    build:
+      context: ../..
+    # The image is built here and never pulled from a registry.
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${FREEPORTS_FRONTEND_HOST_PORT:-8080}:8080"
+    environment:
+      FREEPORTS_API_URL: ${FREEPORTS_API_URL:-}
+      FREEPORTS_API_NODES: ${FREEPORTS_API_NODES:-}
+    read_only: true
+    tmpfs:
+      - /tmp

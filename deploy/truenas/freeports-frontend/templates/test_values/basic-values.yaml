@@ -1,0 +1,22 @@
+resources:
+  limits:
+    cpus: 1.0
+    memory: 256
+
+portlight:
+  api_url: http://nas.local:30530
+  nodes:
+    - name: This NAS
+      url: http://nas.local:30530
+  additional_envs: []
+
+run_as:
+  user: 568
+  group: 568
+
+network:
+  web_port:
+    bind_mode: published
+    port_number: 8080
+
+labels: []

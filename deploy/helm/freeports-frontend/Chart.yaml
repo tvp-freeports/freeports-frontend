@@ -1,0 +1,6 @@
+apiVersion: v2
+name: freeports-frontend
+description: Portlight, the freeports dashboard — a static site reading a freeports-backend node.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

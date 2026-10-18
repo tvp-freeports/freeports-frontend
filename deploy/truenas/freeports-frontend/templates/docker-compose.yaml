@@ -1,0 +1,25 @@
+{% set tpl = ix_lib.base.render.Render(values) %}
+
+{% set c1 = tpl.add_container(values.consts.portlight_container_name, "image") %}
+{# The image is built locally and loaded on the NAS: pulling it would fail. #}
+{% do c1.set_pull_policy("never") %}
+{% do c1.set_user(values.run_as.user, values.run_as.group) %}
+{% do c1.set_read_only(true) %}
+{# config.json is written there at start, from the answers below. #}
+{% do c1.add_storage("/tmp", {"type": "tmpfs"}) %}
+{% do c1.healthcheck.set_test("wget", {"port": values.consts.container_port, "path": "/", "spider": false, "busybox": true}) %}
+
+{% if values.portlight.api_url %}
+  {% do c1.environment.add_env("FREEPORTS_API_URL", values.portlight.api_url) %}
+{% endif %}
+{% if values.portlight.nodes %}
+  {% do c1.environment.add_env("FREEPORTS_API_NODES", values.portlight.nodes | tojson) %}
+{% endif %}
+
+{% do c1.environment.add_user_envs(values.portlight.additional_envs) %}
+{% do c1.add_port(values.network.web_port, {"container_port": values.consts.container_port}) %}
+
+{% do tpl.portals.add(values.network.web_port) %}
+{% do tpl.notes.set_body("Portlight reads the backend named in its configuration from the visitors' browsers: that node must be reachable from them and allow this site's origin (its CORS setting, any origin by default).") %}
+
+{{ tpl.render() | tojson }}

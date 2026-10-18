@@ -1,0 +1,6 @@
+{
+  "api_url": "http://localhost:3000",
+  "nodes": [
+    { "name": "Local node", "url": "http://localhost:3000" }
+  ]
+}

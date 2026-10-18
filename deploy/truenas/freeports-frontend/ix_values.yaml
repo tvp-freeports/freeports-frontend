@@ -1,0 +1,10 @@
+images:
+  # Built locally (`make image`) and loaded on the NAS (`docker load`): never pulled.
+  image:
+    repository: freeports-frontend
+    tag: 0.1.0
+
+consts:
+  portlight_container_name: freeports-frontend
+  # nginx listens here inside the container; the WebUI port maps onto it.
+  container_port: 8080

@@ -1,0 +1,47 @@
+# The image is built locally (`make image`) and loaded into the cluster's nodes, or pushed to a
+# registry of your own: nothing is pulled from a public registry.
+image:
+  repository: freeports-frontend
+  tag: ""          # default: the chart's appVersion
+  pullPolicy: Never
+
+# The backend the visitors' browsers read by default, and the ones offered in the selector.
+# Browsers call it directly: it must be reachable from them, not only from the cluster.
+apiUrl: ""
+nodes: []
+#  - name: Example node
+#    url: https://data.example.org
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: portlight.example.org
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 64Mi
+  requests:
+    cpu: 10m
+    memory: 16Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 101
+  runAsGroup: 101
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

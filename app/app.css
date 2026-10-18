@@ -1,15 +1,77 @@
 @import "tailwindcss";
 
+/* Light/dark follows the system, or `data-theme` on <html> when set. Components use these
+   tokens (bg-surface, text-ink, …), never `dark:` variants. They are the dataviz reference
+   palette's chrome; app/charts/palette.ts has the series colours. */
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-plane: var(--plane);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-critical: var(--critical);
+}
+
+:root {
+  color-scheme: light;
+  --plane: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #6f6d68;
+  --line: #e1e0d9;
+  --accent: #2a78d6;
+  --accent-ink: #1c5cab;
+  --warn: #8a5a00;
+  --warn-bg: #fdf3dc;
+  --critical: #d03b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --line: #2c2c2a;
+    --accent: #3987e5;
+    --accent-ink: #86b6ef;
+    --warn: #fab219;
+    --warn-bg: #2b2310;
+    --critical: #e66767;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #9a988f;
+  --line: #2c2c2a;
+  --accent: #3987e5;
+  --accent-ink: #86b6ef;
+  --warn: #fab219;
+  --warn-bg: #2b2310;
+  --critical: #e66767;
 }
 
 html,
 body {
-  @apply bg-white dark:bg-gray-950;
+  background: var(--plane);
+  color: var(--ink);
+}
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
