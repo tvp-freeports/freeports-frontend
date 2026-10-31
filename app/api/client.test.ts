@@ -29,6 +29,7 @@ describe("createClient", () => {
     const api = createClient("http://n", { fetchImpl });
     await api.health();
     await api.traceability();
+    await api.runRecord();
     await api.lists();
     await api.reports(["L1"]);
     await api.funds();
@@ -40,9 +41,12 @@ describe("createClient", () => {
     await api.fundGroup("G-EQUITY");
     await api.companies();
     await api.company("BETA CORP, CLASS A");
+    await api.grants();
+    await api.grantsOf("formats_repo");
     expect(seen).toEqual([
       "http://n/health",
       "http://n/traceability",
+      "http://n/data/output/run",
       "http://n/lists",
       "http://n/reports?lists=L1",
       "http://n/funds",
@@ -54,7 +58,23 @@ describe("createClient", () => {
       "http://n/fund-groups/G-EQUITY",
       "http://n/companies",
       "http://n/companies/BETA%20CORP%2C%20CLASS%20A",
+      "http://n/grants",
+      "http://n/grants/formats_repo",
     ]);
+  });
+
+  it("reads a missing run record as not recorded, and fails on any other error", async () => {
+    const missing = createClient("http://n", { fetchImpl: (async () => answer(404, { error: "no run.json" })) as unknown as typeof fetch });
+    expect(await missing.runRecord()).toBeNull();
+    const broken = createClient("http://n", { fetchImpl: (async () => answer(500, { error: "boom" })) as unknown as typeof fetch });
+    await expect(broken.runRecord()).rejects.toMatchObject({ status: 500, message: "boom" });
+  });
+
+  it("reads a part with no grants as none, and fails on any other error", async () => {
+    const missing = createClient("http://n", { fetchImpl: (async () => answer(404, { error: "no grants" })) as unknown as typeof fetch });
+    expect(await missing.grantsOf("engine")).toBeNull();
+    const broken = createClient("http://n", { fetchImpl: (async () => answer(500, { error: "boom" })) as unknown as typeof fetch });
+    await expect(broken.grantsOf("engine")).rejects.toMatchObject({ status: 500 });
   });
 
   it("returns the parsed body", async () => {

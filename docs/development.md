@@ -75,5 +75,5 @@ test against a live node: `E2E_API_URL=https://… npm run e2e`. A failing run l
 
 ## Distribution
 
-Container image, static archive, GitHub Pages, compose, Helm and TrueNAS, and the local CI that
+Container image, static archive, compose, Helm and TrueNAS, and the local CI that
 checks them: [distribution.md](distribution.md).

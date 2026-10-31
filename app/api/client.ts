@@ -8,11 +8,14 @@ import type {
   FundDetail,
   FundView,
   GroupDetail,
+  GrantsSummary,
+  GrantsView,
   GroupView,
   Health,
   HoldingView,
   ListView,
   ReportView,
+  RunRecord,
   Traceability,
 } from "./types";
 
@@ -39,6 +42,12 @@ export interface Client {
   readonly baseUrl: string;
   health(): Promise<Health>;
   traceability(): Promise<Traceability>;
+  /** `run.json` exactly as the run wrote it, or `null` when the run is not recorded. */
+  runRecord(): Promise<RunRecord | null>;
+  /** One summary per part whose grants the node serves. */
+  grants(): Promise<{ data: GrantsSummary[] }>;
+  /** A part's grants whole, or `null` when the node serves none of that part. */
+  grantsOf(part: string): Promise<GrantsView | null>;
   lists(lists?: string[] | null): Promise<Envelope<ListView[]>>;
   reports(lists?: string[] | null): Promise<Envelope<ReportView[]>>;
   funds(lists?: string[] | null): Promise<Envelope<FundView[]>>;
@@ -91,6 +100,23 @@ export function createClient(
     baseUrl,
     health: () => get("/health"),
     traceability: () => get("/traceability"),
+    runRecord: async () => {
+      try {
+        return await get<RunRecord>("/data/output/run");
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    grants: () => get("/grants"),
+    grantsOf: async (part) => {
+      try {
+        return await get<GrantsView>(`/grants/${seg(part)}`);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
     lists: (lists) => get("/lists", lists),
     reports: (lists) => get("/reports", lists),
     funds: (lists) => get("/funds", lists),

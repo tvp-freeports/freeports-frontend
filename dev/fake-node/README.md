@@ -27,8 +27,14 @@ are made-up names, so no real company ever appears on a list.
   without fund group (40); funds in USD and a few USD holdings in EUR funds; pension funds
   distributed by two banking groups; one banking group (`Cassa Ponente`) not described.
 
-The input-db fingerprints in `metadata.yaml` and `run.json` are computed with the real recipe, so
-the node's consistency check passes.
+The run record `output/run.json` is a schema-v3 record as `freeports --record` writes it: the
+input-db fingerprints are computed with the real recipe and the output hashes are those of the
+files just written, so the node's checks pass and the input database comes out *verified*. It
+has two jobs (the target lists are their union), carries the three methodologies the engine writes
+into every record (with fake texts), and has two validation documents — a production and a
+replication — that are **not real**: the node shows who they name, it never verifies them. Their
+grants are served as the `output` part (`grants/output.json`), like the formats repository's and
+the engine's. The market values are in `additional/additional.json`.
 
 The image is the one `freeports-backend` builds (`make docker` there → `freeports-backend:dev`);
 `FREEPORTS_BACKEND_TAG=0.1.0 npm run fake:up` uses another tag, `FAKE_NODE_PORT` another port.

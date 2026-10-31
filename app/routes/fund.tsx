@@ -11,6 +11,7 @@ import { exact, formatAmount, formatCompact, formatCount, formatPct } from "~/fo
 import { t } from "~/i18n";
 import { byCompany } from "~/select";
 import { linkTo } from "~/state";
+import { FormatVouchers } from "~/ui/grants";
 import HoldingsTable, { SourceLink } from "~/ui/HoldingsTable";
 import { Card, CardTitle, coverageNote, Empty, Kpi, Notice, PageTitle, Warnings } from "~/ui/primitives";
 import { useAdjusted, useListColors } from "./shell";
@@ -19,8 +20,13 @@ export async function clientLoader({ request, params }: Route.ClientLoaderArgs) 
   const id = Number(params.fundId);
   if (!Number.isInteger(id)) throw new ApiError(400, `\`${params.fundId}\` is not a fund ID`, request.url);
   const { api, lists } = await viewContext(request);
-  const [fund, holdings, funds] = await Promise.all([api.fund(id, lists), api.holdings(id, lists), api.funds(lists)]);
-  return { fund, holdings, funds };
+  const [fund, holdings, funds, grants] = await Promise.all([
+    api.fund(id, lists),
+    api.holdings(id, lists),
+    api.funds(lists),
+    api.grantsOf("formats_repo"),
+  ]);
+  return { fund, holdings, funds, grants };
 }
 
 export { default as ErrorBoundary } from "~/ui/RouteError";
@@ -30,7 +36,7 @@ export function meta({ data }: Route.MetaArgs) {
 }
 
 export default function Fund() {
-  const { fund: answer, holdings, funds } = useLoaderData<typeof clientLoader>();
+  const { fund: answer, holdings, funds, grants } = useLoaderData<typeof clientLoader>();
   const fund = answer.data;
   const { currency, date } = useAdjusted();
   const colorOf = useListColors();
@@ -111,6 +117,13 @@ export default function Fund() {
         <Kpi label={t.metric.companies} value={formatCount(fund.companies)} />
       </div>
       <Warnings warnings={answer.warnings} />
+
+      {grants && fund.format && (
+        <Card>
+          <CardTitle title={t.grants.vouchedTitle} help={t.grants.vouchedHelp(fund.format)} />
+          <FormatVouchers format={fund.format} model={grants} to={linkTo("/grants", search, { part: "formats_repo", lens: "tree" })} />
+        </Card>
+      )}
 
       {fund.holdings === 0 ? (
         <Card>

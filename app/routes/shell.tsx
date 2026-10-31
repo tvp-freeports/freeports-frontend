@@ -54,7 +54,7 @@ export function useListColors(): (name: string) => string {
   return (name) => colorFor(theme, order.indexOf(name));
 }
 
-/** The currency of the adjusted amounts (`market_values` of the run), EUR when not recorded. */
+/** The currency of the adjusted amounts (`market_values` of `additional.json`), EUR when absent. */
 export function useAdjusted(): { currency: string; date: string | null } {
   const { trace } = useShell();
   return { currency: trace?.market_values?.currency ?? "EUR", date: trace?.market_values?.date ?? null };
@@ -64,6 +64,7 @@ const SECTIONS = [
   { to: "/investor", label: t.nav.investor },
   { to: "/saver", label: t.nav.saver },
   { to: "/compare", label: t.nav.compare },
+  { to: "/grants", label: t.nav.grants },
   { to: "/method", label: t.nav.method },
 ] as const;
 

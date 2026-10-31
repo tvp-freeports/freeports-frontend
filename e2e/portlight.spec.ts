@@ -115,9 +115,71 @@ test.describe("data & method", () => {
   test("shows the traceability, the files and the warnings", async ({ page }) => {
     await page.goto(site("/method"));
     await expect(page.getByRole("link", { name: "Demo formats (fake data)" })).toBeVisible();
-    await expect(page.getByText("yes — same version and fingerprints as recorded")).toBeVisible();
+    await expect(page.getByText("its files have the fingerprints the run computed")).toBeVisible();
+    await expect(page.getByText(/\d+ files identical to the ones the run wrote/)).toBeVisible();
+    await expect(page.getByText("Demo Replicator").first()).toBeVisible();
+    // Who signed is read from the validation documents the record carries, under a text it carries.
+    await expect(page.getByText("its text is carried by the run record").first()).toBeVisible();
+    // The run record, field by field: the configuration and every fingerprint compared.
+    const record = page.locator("section", { has: page.getByRole("heading", { name: "Run record" }) });
+    await expect(record.getByText("out profile", { exact: true })).toBeHidden();
+    await record.getByRole("heading", { name: "Run record" }).click();
+    await record.locator("summary", { hasText: "Configuration" }).click();
+    await record.locator("summary", { hasText: "Engine" }).click();
+    await record.locator("summary", { hasText: "Outputs" }).click();
+    await expect(record.getByText("out profile", { exact: true })).toBeVisible();
+    await expect(record.getByText("declared = computed").first()).toBeVisible();
+    await expect(record.getByText("funds.csv", { exact: true })).toBeVisible();
     await expect(page.getByText("adjusted_fund_assets.csv")).toBeVisible();
     await expect(page.locator("section", { hasText: "Warnings on this data" }).getByText("Cassa Ponente")).toBeVisible();
     await expectNoHorizontalScroll(page);
+  });
+});
+
+test.describe("accountability", () => {
+  test("who vouches for the parts, in every lens, as collected", async ({ page }) => {
+    await page.goto(site("/grants"));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accountability");
+    await expect(page.getByText(/As collected on 2025-10-09/)).toBeVisible();
+    await expect(page.getByText("the files these grants cover have the fingerprint the run's version declares")).toBeVisible();
+    // The pivot: by methodology, then contributor; a contributor is a badge with their name on hover.
+    await expect(page.getByText("basic check").first()).toBeVisible();
+    await expect(page.getByRole("img", { name: "Ada Rossi" }).first()).toBeVisible();
+    await page.getByRole("tab", { name: "Signatures" }).click();
+    await expect(page).toHaveURL(/lens=documents/);
+    await expect(page.getByText("chiara@example.org")).toBeVisible();
+    await expect(page.getByRole("img", { name: /key expired/ })).toBeVisible();
+    await page.getByRole("tab", { name: "Repository tree" }).click();
+    await expect(page.getByText("tests/", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Methodologies" }).click();
+    await expect(page.getByRole("link", { name: /golden standard/ }).first()).toHaveAttribute(
+      "href",
+      "https://docs.freeports.org/en/stable/validation/methodologies/golden_standard.html",
+    );
+    // The engine's grants, tied to the run by their version only.
+    await page.getByRole("link", { name: /Engine/ }).first().click();
+    await expect(page.getByText("Dario Conti").first()).toBeVisible();
+    await expect(page.getByText("declared, not verified")).toBeVisible();
+    await expect(page.getByText("freeports-validate check-grants")).toBeVisible();
+    // The run record's own grants: the documents inside run.json, with no version.
+    await page.getByRole("link", { name: /Run record/ }).first().click();
+    await expect(page).toHaveURL(/part=output/);
+    await expect(page.getByText("the record itself")).toBeVisible();
+    await expect(page.getByText("they are the documents, and the grants, that the run record this node serves carries")).toBeVisible();
+    await page.getByRole("tab", { name: "Signatures" }).click();
+    await expect(page.getByText("Demo Producer").first()).toBeVisible();
+    await expect(page.getByText("2025-10-01T12:00:00Z")).toBeVisible();
+    await expect(page.getByText("freeports-validate --repo run.json check-grants")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("a fund names who vouches for how its report was read", async ({ page }) => {
+    await page.goto(site("/investor"));
+    await page.getByRole("combobox", { name: "Find a fund" }).fill("tirreno pension");
+    await page.getByRole("option", { name: /Tirreno Pension Fund/ }).click();
+    const vouched = page.locator("section", { hasText: "Who vouches for how this report was read" });
+    await expect(vouched.getByText("Ada Rossi")).toBeVisible();
+    await vouched.getByRole("link", { name: "Every grant" }).click();
+    await expect(page).toHaveURL(/\/grants\?.*lens=tree/);
   });
 });

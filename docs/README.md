@@ -18,7 +18,7 @@ up in companies named on lists of ethically problematic activities?** It reads e
 - **Independent from the backend.** A frontend node and a backend node are installed and run
   separately, possibly by different people. The backend URL is chosen at runtime, never at build
   time ([configuration.md](configuration.md)).
-- **Traceability in plain sight.** What produced the data — format repository and its version (`package.yaml`), input
+- **Traceability in plain sight.** What produced the data — freeports engine, format repository and its version (`package.yaml`), input
   database version, lists, market-value date — is always visible, and every holding points to the
   report page it was read from.
 

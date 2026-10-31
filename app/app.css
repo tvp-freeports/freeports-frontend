@@ -17,6 +17,9 @@
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
   --color-critical: var(--critical);
+  --color-critical-bg: var(--critical-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
 }
 
 :root {
@@ -32,6 +35,9 @@
   --warn: #8a5a00;
   --warn-bg: #fdf3dc;
   --critical: #d03b3b;
+  --critical-bg: #fbe9e9;
+  --ok: #0b7a0b;
+  --ok-bg: #e5f4e3;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,6 +54,9 @@
     --warn: #fab219;
     --warn-bg: #2b2310;
     --critical: #e66767;
+    --critical-bg: #2e1414;
+    --ok: #4fc04f;
+    --ok-bg: #12260f;
   }
 }
 
@@ -64,6 +73,9 @@
   --warn: #fab219;
   --warn-bg: #2b2310;
   --critical: #e66767;
+  --critical-bg: #2e1414;
+  --ok: #4fc04f;
+  --ok-bg: #12260f;
 }
 
 html,

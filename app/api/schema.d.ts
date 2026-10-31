@@ -72,6 +72,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who vouches for the parts behind the run: one summary per part whose grants the node serves,
+         *     as collected by the deployer — not verified by the node.
+         */
+        get: operations["index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grants/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One part's grants whole: contributors, methodologies, every grant — as collected. */
+        get: operations["part"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists": {
         parameters: {
             query?: never;
@@ -336,15 +373,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/data/additional/run": {
+    "/data/output/run": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** `run.json` exactly as recorded, as JSON. */
+        /** `run.json` exactly as recorded, signatures included, as JSON. */
         get: operations["run_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/output/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `replay.json`, the report of a replay of the run, byte for byte: a forced replication grants
+         *     it beside the record, by its hash. Not in the index, since the node reads nothing in it.
+         */
+        get: operations["replay_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/additional/additional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `additional.json` of the additional source, as JSON. */
+        get: operations["additional_document"];
         put?: never;
         post?: never;
         delete?: never;
@@ -374,6 +448,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Adoption: {
+            contributor: string;
+            document: string;
+            /** @description The hash of the text the contributor adopted. */
+            sha256: string | null;
+            /** @description `current`, or `changed` when the published text is no longer the one adopted. */
+            state: string;
+        };
         AssetsView: {
             date: string | null;
             /** Format: double */
@@ -407,6 +489,37 @@ export interface components {
             /** @description Holdings of the company. */
             holdings: number;
         };
+        /** @description One validation document: one person's grants, signed with their key. */
+        Contributor: {
+            name: string;
+            email: string;
+            /** @description The full fingerprint of the key the document names. */
+            pubkey_id: string;
+            /** @description The document, relative to the part's root; inside a container, `<file> › <key>`. */
+            document: string;
+            location: components["schemas"]["Location"];
+            /** @description `valid` when the document has the protocol's shape. */
+            schema: string;
+            /** @description `valid`, `invalid`, `unsigned`, … — as the deployer's keyring found it. */
+            signature: string;
+            /**
+             * @description What the deployer's keyring said of the signing key: `valid`, `expired`, `revoked`, `null`
+             *     when it did not have it.
+             */
+            signer_key: string | null;
+            /** @description The fingerprint of the key that actually made the signature, when it could be told. */
+            signed_by: string | null;
+            /** @description When the signature was made (RFC 3339), when it could be told. */
+            signed_at: string | null;
+            /** @description `current`, or `stale` when the document states an older general methodology. */
+            version: string;
+            /** @description Whether its grants count: a valid signature and a current version. */
+            counted: boolean;
+            /** Format: int64 */
+            grants: number;
+            /** @description The names of the methodologies it adopts. */
+            methodologies: string[];
+        };
         CoverageView: {
             /** @description Listed holdings in the scope of the view. */
             holdings: number;
@@ -426,6 +539,14 @@ export interface components {
              * @description Sum of their `total_net_assets_eur`.
              */
             total_net_assets_eur: number;
+        };
+        /** @description The `freeports` engine that ran. */
+        Engine: {
+            version: string;
+            /** @description The plugin API it offers formats repositories. */
+            api_version: string;
+            /** @description Built from sources other than the ones its version declares. */
+            modified: boolean;
         };
         /** @description Every view answers this object, so that coverage and warnings travel with the numbers. */
         Envelope_CompanyDetail: {
@@ -531,7 +652,11 @@ export interface components {
             url: string | null;
             description: string | null;
             version: string | null;
+            /** @description The engine plugin API the repository is written against. */
+            requires_api: string | null;
             validation_sha256: string | null;
+            /** @description The run used a tree whose files are not the ones its version declares. */
+            modified: boolean | null;
         };
         FundDetail: components["schemas"]["FundView"] & {
             /** @description Every net-assets figure read for the fund, oldest first. */
@@ -610,6 +735,118 @@ export interface components {
                     holdings: number;
                 };
             };
+        };
+        /** @description One grant: a contributor vouches for these bytes of a file, under a methodology. */
+        Grant: {
+            /** @description The file, relative to the part's root. */
+            path: string;
+            /** @description The hash of the file as granted. */
+            sha256: string;
+            methodology: string;
+            contributor: string;
+            document: string;
+            /** @description `current` (holds), `changed` (the file is no longer the granted bytes), `missing`. */
+            state: string;
+            /**
+             * @description Whether the file is among the paths the methodology declares; `null` when that could not
+             *     be looked at.
+             */
+            in_scope: boolean | null;
+        };
+        GrantCoverage: {
+            /** Format: int64 */
+            candidates: number;
+            /** Format: int64 */
+            granted: number;
+            /**
+             * Format: double
+             * @description `granted / candidates`; `null` without candidates.
+             */
+            ratio: number | null;
+        };
+        GrantMethodology: {
+            name: string;
+            /** @description Whether the paths it declares cover no file at all; `null` when it declares none. */
+            matches_nothing: boolean | null;
+            state: string;
+            /** @description Where the text is published; `null` when it was read from the deployer's own files. */
+            uri: string | null;
+            sha256: string | null;
+            /**
+             * @description `internal` (a text the part carries itself, read before any source), `network`, `cache`
+             *     or `local`: where `collect` read it.
+             */
+            origin: string | null;
+            /**
+             * @description Where a text the part carries is in it (`run.json › methodologies › run_production`);
+             *     `null` for any other origin, whose location is one of the deployer's paths or the `uri`.
+             */
+            location: string | null;
+            /** @description Whether the page declares the paths its grants may cover. */
+            declares_paths: boolean | null;
+            /** @description The paths it declares, each with its author's gloss. */
+            patterns: components["schemas"]["Pattern"][];
+            /** @description Who adopted which version of the text. */
+            adoptions: components["schemas"]["Adoption"][];
+            /** Format: int64 */
+            grants: number;
+            coverage: null | components["schemas"]["GrantCoverage"];
+            /** @description The files its declared paths cover; `null` when it declares none. */
+            candidates: string[] | null;
+        };
+        GrantTotals: {
+            /** Format: int64 */
+            contributors: number;
+            /** Format: int64 */
+            methodologies: number;
+            /** Format: int64 */
+            grants: number;
+            /** Format: int64 */
+            files: number;
+        };
+        /** @description `/grants`: one summary per part served. */
+        GrantsIndex: {
+            data: components["schemas"]["GrantsSummary"][];
+        };
+        /** @description What `/traceability` and `/grants` say of a part's grants. */
+        GrantsSummary: {
+            /** @example formats_repo */
+            part: string;
+            /**
+             * @description The part's version they were collected at, as `additional.json` declares; `null` for the
+             *     output, which has none.
+             */
+            version: string | null;
+            /** @description When they were collected: the states and signatures are as of then. */
+            collected_at: string;
+            /**
+             * @description `verified` when the files they cover hash to the run's `validation_sha256` (for the output:
+             *     when they are the documents and grants `run.json` carries); `declared` when only the
+             *     declared version is the run's; `null` when no run records the part.
+             * @example verified
+             */
+            consistency: string | null;
+            /** @description `passing` or `failing`, as `collect` concluded. */
+            status: string;
+            totals: components["schemas"]["GrantTotals"];
+            coverage: components["schemas"]["GrantCoverage"];
+            /** @description Every contributor, in the order of the documents. */
+            contributors: string[];
+            /** @description Every methodology adopted. */
+            methodologies: string[];
+            /**
+             * Format: int64
+             * @description How many grants did not hold when collected (`changed` or `missing`).
+             */
+            not_holding: number;
+        };
+        /** @description `/grants/{part}`: the summary and the whole model. */
+        GrantsView: {
+            summary: components["schemas"]["GrantsSummary"];
+            general_methodology: null | components["schemas"]["MethodologyPage"];
+            contributors: components["schemas"]["Contributor"][];
+            methodologies: components["schemas"]["GrantMethodology"][];
+            grants: components["schemas"]["Grant"][];
         };
         GroupDetail: components["schemas"]["GroupView"] & {
             /** @description The group's funds, as in `/funds`. */
@@ -734,10 +971,12 @@ export interface components {
             version: string;
             sha256: components["schemas"]["Fingerprints"];
             /**
-             * @description `true` when `run.json` records the same version and fingerprints (a node whose input
-             *     database differs refuses to start); `null` when the run does not record them.
+             * @description `verified` when its files hash to the fingerprints the run computed; `declared` when only
+             *     its `metadata.yaml` says it is the run's (a warning says why); `null` when the run does not
+             *     record its input database. A node whose input database differs refuses to start.
+             * @example verified
              */
-            consistent: boolean | null;
+            consistency: string | null;
         };
         ListView: {
             name: string;
@@ -748,9 +987,41 @@ export interface components {
             /** @description Whether the run searched this list (only target lists can be selected). */
             in_target: boolean;
         };
+        /** @description Where a validation document lives: a file of the part, and — in a container — the keys inside. */
+        Location: {
+            file: string;
+            /** @description The path inside the file, empty for a document that is a file of its own. */
+            keys: string[];
+        };
         MarketValues: {
             date: string;
             currency: string;
+        };
+        Methodology: {
+            name: string;
+            sha256: string;
+            /**
+             * @description `internal` when the record carries a text of that name, which is the one a check reads
+             *     before any source; `null` when the text is to be read from the checker's sources. The node
+             *     does not compare the hashes: `freeports-validate check-grants` does.
+             * @example internal
+             */
+            origin: string | null;
+            /**
+             * @description The sha256 of the text the record carries under that name, so that a text other than the
+             *     engine's is visible; `null` when the record carries none.
+             */
+            carried_sha256: string | null;
+        };
+        /** @description A methodology page, by where it was read and the hash of its text. */
+        MethodologyPage: {
+            /** @description `resolved`, or why it is not. */
+            state: string;
+            /** @description Where the text is published; `null` when it was read from the deployer's own files. */
+            uri: string | null;
+            sha256: string | null;
+            /** @description `network`, `cache` or `local`: where `collect` read it. */
+            origin: string | null;
         };
         NameChangeView: {
             from: string | null;
@@ -759,6 +1030,10 @@ export interface components {
             report: string | null;
             /** Format: int64 */
             report_page: number | null;
+        };
+        Pattern: {
+            pattern: string;
+            prose: string | null;
         };
         ReportView: {
             report: string;
@@ -770,6 +1045,28 @@ export interface components {
             funds: number;
             /** @description Listed holdings read from the report. */
             holdings: number;
+        };
+        /** @description One grant of `run.json` in a validation document of the record, without the signature itself. */
+        Signature: {
+            /**
+             * @description `production` (the signer ran the run) or `replication` (the signer reran it), from the
+             *     methodology the signer vouches under; any other methodology gives its own name.
+             */
+            role: string;
+            signer: components["schemas"]["Signer"];
+            /**
+             * @description For a replication, whether the replay was `identical` or `forced` (it differed, and the
+             *     signer vouched for it all the same); `null` otherwise.
+             */
+            verdict: string | null;
+            /** @description The methodology the signer vouched under, by name and hash. */
+            methodology: components["schemas"]["Methodology"];
+        };
+        Signer: {
+            name: string;
+            email: string;
+            /** @description The full fingerprint of the signing key. */
+            key: string;
         };
         Sources: {
             output: string;
@@ -784,18 +1081,35 @@ export interface components {
         };
         /**
          * @description What produced the data: the run as `run.json` records it, the input database as its
-         *     `metadata.yaml` declares it, the sources, and every warning raised at load.
+         *     `metadata.yaml` declares it, who signed the record, the sources, and every warning raised at
+         *     load.
          */
         Traceability: {
-            /** @description Whether `run.json` is in the additional source; without it the run's fields are `null`. */
+            /** @description Whether `run.json` is in the output source; without it the run's fields are `null`. */
             recorded: boolean;
             /** @description The lists the run searched (every list of the input database when not recorded). */
             target_lists: components["schemas"]["TargetList"][];
             market_values: null | components["schemas"]["MarketValues"];
+            engine: null | components["schemas"]["Engine"];
             formats_repo: null | components["schemas"]["FormatsRepo"];
             input_db: components["schemas"]["InputDb"];
-            freeports_version: string | null;
+            /**
+             * @description The output files found identical to the ones the run wrote (every one served but the log:
+             *     a node whose output differs refuses to start).
+             */
+            outputs_verified: string[];
             generated_at: string | null;
+            /**
+             * @description Who vouches for the record itself, from the validation documents it carries: who produced
+             *     the run and who replicated it. The node does not verify them: the record with its documents
+             *     is at `/data/output/run`, and `freeports-validate check-grants` checks it.
+             */
+            signatures: components["schemas"]["Signature"][];
+            /**
+             * @description Who vouches for the files of the parts behind the run, one summary per part whose grants
+             *     the node serves (`/grants`): as collected by the deployer, not verified by the node.
+             */
+            grants: components["schemas"]["GrantsSummary"][];
             sources: components["schemas"]["Sources"];
             /** @description Every file of the additional source, and whether it is present. */
             additional_files: {
@@ -887,6 +1201,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Traceability"];
+                };
+            };
+        };
+    };
+    index: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantsIndex"];
+                };
+            };
+        };
+    };
+    part: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `formats_repo`, `engine`, `input_db` or `output` */
+                part: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantsView"];
+                };
+            };
+            /** @description A part this node serves no grants of */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
@@ -1557,7 +1921,79 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description `run.json` is not in the additional source */
+            /** @description `run.json` is not in the output source */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    replay_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `replay.json` is not in the output source */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    additional_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `additional.json` is not in the additional source */
             404: {
                 headers: {
                     [name: string]: unknown;

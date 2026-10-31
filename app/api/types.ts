@@ -18,6 +18,11 @@ export type ListView = S["ListView"];
 export type ReportView = S["ReportView"];
 export type Traceability = S["Traceability"];
 export type Health = S["Health"];
+export type GrantsSummary = S["GrantsSummary"];
+export type GrantsView = S["GrantsView"];
+/** `run.json` (the engine's `run-record.schema.json`), shown field by field without assuming its
+ *  shape: every field the record holds is displayed, even one this site does not know. */
+export type RunRecord = Record<string, unknown>;
 
 /** Every view answers this envelope (docs/api.md § Views). */
 export interface Envelope<T> {

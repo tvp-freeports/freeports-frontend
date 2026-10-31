@@ -1,9 +1,8 @@
 # Distribution
 
-*Status: implemented — image, static archive, GitHub Pages workflow, compose, Helm chart, TrueNAS
-app, and the local CI that checks them. Nothing is published: every form is built and checked on
-the developer's machine, an image reaches another machine as a file, and the Pages workflow runs
-only when started by hand.*
+*Status: implemented — image, static archive, compose, Helm chart, TrueNAS app, and the local CI
+that checks them. Nothing is published: every form is built and checked on the developer's
+machine, and an image reaches another machine as a file.*
 
 The frontend is installable on its own, by someone who runs no backend: it needs only the URL of
 a `freeports-backend` node that its visitors' browsers can reach, and that allows the site's
@@ -15,7 +14,6 @@ origin (the backend's CORS setting, any origin by default). The combined stack l
 | container image | `Dockerfile` | `make image` → `freeports-frontend:<version>`; `make check-image` |
 | image as a file | for a machine without a registry (a NAS) | `make image-save` → `dist/freeports-frontend-<version>-image.tar.gz` |
 | static archive | `build/client/` zipped | `make dist` → `dist/portlight-<version>-static.zip` |
-| GitHub Pages | `.github/workflows/pages.yml` | started by hand on GitHub |
 | compose | `deploy/compose/compose.yaml` | `make check-compose` |
 | Helm chart | `deploy/helm/freeports-frontend/` | `make check-helm` |
 | TrueNAS app | `deploy/truenas/freeports-frontend/`, TrueNAS catalogue format | `make check-truenas`, `make check-truenas-run`; `make truenas VALUES=…` |
@@ -44,16 +42,12 @@ With neither set, the build's own `config.json` is served. nginx serves every un
 `index.html` (routes open directly), the hashed `assets/` as immutable, `index.html` and
 `config.json` as `no-cache`; `docker stop` sends SIGQUIT, nginx's graceful stop.
 
-## Static archive and GitHub Pages
+## Static archive
 
 `make dist` zips the build into `portlight-<version>/`: unzip it on any web server and edit
 `config.json`. The server should send `index.html` for unknown paths (nginx: `try_files $uri
 /index.html`); where it cannot, `404.html` (a copy) does the same on hosts that serve it, as
 GitHub Pages does.
-
-`.github/workflows/pages.yml` builds with `BASE_PATH=/<repository>/` and deploys to Pages. It
-runs only from *Actions → Pages → Run workflow*, never on a push, and takes the default backend
-URL as an input. The repository's Pages source must be set to *GitHub Actions*.
 
 ## Compose
 

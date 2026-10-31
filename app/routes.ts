@@ -8,6 +8,7 @@ export default [
     route("saver", "routes/saver.tsx"),
     route("saver/banks/:name", "routes/bank.tsx"),
     route("compare", "routes/compare.tsx"),
+    route("grants", "routes/grants.tsx"),
     route("method", "routes/method.tsx"),
   ]),
 ] satisfies RouteConfig;

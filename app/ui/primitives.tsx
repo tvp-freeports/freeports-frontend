@@ -116,3 +116,23 @@ export const buttonClass =
 export function coverageNote(coverage: { without_adjusted_value: number }): string | undefined {
   return coverage.without_adjusted_value > 0 ? t.coverage.uncovered(coverage.without_adjusted_value) : undefined;
 }
+
+export type Tone = "ok" | "warn" | "critical" | "neutral";
+
+const TONES: Record<Tone, { icon: string; className: string }> = {
+  ok: { icon: "✓", className: "border-ok/30 bg-ok-bg text-ok" },
+  warn: { icon: "▲", className: "border-warn/40 bg-warn-bg text-warn" },
+  critical: { icon: "✗", className: "border-critical/40 bg-critical-bg text-critical" },
+  neutral: { icon: "•", className: "border-line bg-plane text-ink-2" },
+};
+
+/** A short verdict — verified, modified, identical — as a coloured pill with its sign. */
+export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const { icon, className } = TONES[tone];
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-xs font-medium ${className}`}>
+      <span aria-hidden>{icon}</span>
+      {children}
+    </span>
+  );
+}
