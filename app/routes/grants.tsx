@@ -14,6 +14,7 @@ import {
   type Group,
   type TreeNode,
   contributorOf,
+  coverageRatio,
   grantVerdict,
   groupedFingerprint,
   identityColours,
@@ -146,7 +147,7 @@ export default function Grants() {
 
 function Summary({ part, model }: { part: GrantsSummary; model: GrantsView }) {
   const general = model.general_methodology;
-  const ratio = part.coverage.ratio;
+  const ratio = coverageRatio(part.coverage);
   return (
     <Card>
       <CardTitle title={t.grants.part[part.part] ?? part.part} help={t.grants.partHelp[part.part]} />
@@ -349,7 +350,7 @@ function GroupSummary({ group, id, model }: { group: Group; id: Identity; model:
 }
 
 function GrantRow({ grant, kind, id, model }: { grant: Grant; kind: Dimension; id: Identity; model: GrantsView }) {
-  const verdict = grantVerdict(model, grant);
+  const verdict = grantVerdict(grant);
   const document = contributorOf(model, grant.document);
   const detail =
     grant.state !== "current" ? grant.state : document && !document.counted ? t.grants.notCounted : undefined;
@@ -404,7 +405,7 @@ function TreeItem({ node, depth, id, model }: { node: TreeNode; depth: number; i
       </li>
     );
   }
-  const verdicts = node.grants.map((g) => grantVerdict(model, g));
+  const verdicts = node.grants.map((g) => grantVerdict(g));
   const verdict = worst(verdicts);
   const people = [...new Set(node.grants.map((g) => g.contributor))];
   const methods = [...new Set(node.grants.map((g) => g.methodology))];
@@ -468,6 +469,7 @@ function Documents({ model }: { model: GrantsView }) {
               <td className="py-2 pr-3">
                 <div className="space-y-1">
                   <StateBadge value={c.signature} />
+                  {c.schema === "invalid" && <StateBadge value="invalid" word={t.grants.schemaInvalid} small />}
                   {c.signed_at && <div className="text-xs text-muted">{c.signed_at}</div>}
                   <div>
                     <StateBadge
@@ -491,7 +493,7 @@ function Documents({ model }: { model: GrantsView }) {
                   </span>
                 )}
               </td>
-              <td className="tabular py-2 pr-3 text-right">{c.grants}</td>
+              <td className="tabular py-2 pr-3 text-right">{model.grants.filter((g) => g.document === c.document).length}</td>
               <td className="py-2">
                 <span className="inline-flex flex-wrap gap-1">
                   {c.methodologies.map((m) => {
@@ -518,25 +520,26 @@ function Methodologies({ model }: { model: GrantsView }) {
         const grants = model.grants.filter((g) => g.methodology === m.name);
         const counts = { holds: 0, fails: 0, unknown: 0 };
         for (const g of grants) {
-          const v = grantVerdict(model, g);
+          const v = grantVerdict(g);
           if (v !== "warning") counts[v] += 1;
         }
-        const left = m.coverage ? Math.max(m.coverage.candidates - m.coverage.granted, 0) : 0;
+        const granted = new Set(grants.map((g) => g.path));
+        const left = (m.candidates ?? []).filter((path) => !granted.has(path)).length;
         return (
           <li key={m.name} className="rounded-lg border border-line p-3">
             <div className="flex flex-wrap items-center gap-3">
               <MethodologyTag name={m.name} colour={id.methods.get(m.name) ?? "#607d8b"} showName size={22} href={url} />
               <StateBadge value={m.state} small />
               <CountBar counts={counts} candidates={left} />
-              <span className="text-xs text-muted">{t.grants.footer(m.grants, new Set(grants.map((g) => g.contributor)).size)}</span>
+              <span className="text-xs text-muted">{t.grants.footer(grants.length, new Set(grants.map((g) => g.contributor)).size)}</span>
             </div>
             <div className="mt-1 text-xs text-muted">
               {url ? (
                 <a href={url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">
                   {t.grants.published}
                 </a>
-              ) : m.origin === "internal" && m.location ? (
-                t.grants.carried(m.location)
+              ) : m.origin === "internal" && m.uri ? (
+                t.grants.carried(m.uri)
               ) : (
                 t.grants.notPublished
               )}{" "}

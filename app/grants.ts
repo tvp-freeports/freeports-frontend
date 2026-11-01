@@ -32,7 +32,6 @@ export function verdictOf(word: string | null | undefined): Verdict | null {
     case "stale":
     case "revoked":
     case "unresolved":
-    case "unsigned":
     case "fails":
       return "fails";
     case "expired":
@@ -52,20 +51,14 @@ export function contributorOf(model: GrantsView, document: string): Contributor 
   return model.contributors.find((c) => c.document === document);
 }
 
-function adoptionOf(model: GrantsView, methodology: string, document: string) {
-  return model.methodologies.find((m) => m.name === methodology)?.adoptions.find((a) => a.document === document);
+/** One grant as `collect` concluded; a word this version does not know is not a pass. */
+export function grantVerdict(grant: Grant): Verdict {
+  return verdictOf(grant.verdict) ?? "unknown";
 }
 
-/** One grant as a reader must take it: it holds only on what says so — a current file, a counted
- *  document, an adoption of the current text. */
-export function grantVerdict(model: GrantsView, grant: Grant): Verdict {
-  const document = contributorOf(model, grant.document);
-  const adoption = adoptionOf(model, grant.methodology, grant.document);
-  if (grant.state !== "current") return "fails";
-  if (document && !document.counted) return "fails";
-  if (adoption?.state === "changed") return "fails";
-  if (!document || !adoption || adoption.state !== "current") return "unknown";
-  return "holds";
+/** `granted / candidates`, `null` with no candidate: nothing to be complete against. */
+export function coverageRatio(coverage: { candidates: number; granted: number }): number | null {
+  return coverage.candidates ? coverage.granted / coverage.candidates : null;
 }
 
 /** The worst of `verdicts`; `null` for none, which is not a pass. */
@@ -82,10 +75,10 @@ export interface Counts {
   unknown: number;
 }
 
-export function countsOf(model: GrantsView, grants: Grant[]): Counts {
+export function countsOf(grants: Grant[]): Counts {
   const counts: Counts = { holds: 0, fails: 0, unknown: 0 };
   for (const g of grants) {
-    const v = grantVerdict(model, g);
+    const v = grantVerdict(g);
     if (v !== "warning") counts[v] += 1;
   }
   return counts;
@@ -132,7 +125,7 @@ export function groupedFingerprint(fingerprint: string): string {
 /** A published methodology page as its rendered page: Sphinx publishes the source of
  *  `x.rst` at `_sources/x.rst.txt` and the page at `x.html`. Anything else is linked as it is. */
 export function pageUrl(uri: string | null | undefined): string | null {
-  if (!uri) return null;
+  if (!uri || !/^https?:\/\//.test(uri)) return null;
   const match = uri.match(/^(https?:\/\/.+)\/_sources\/(.+)\.(rst|md)\.txt$/);
   return match ? `${match[1]}/${match[2]}.html` : uri;
 }
@@ -170,7 +163,7 @@ export function pivot(
   const needle = text.toLowerCase();
   const grants = model.grants.filter(
     (g) =>
-      (!onlyProblems || grantVerdict(model, g) !== "holds" || g.in_scope === false) &&
+      (!onlyProblems || grantVerdict(g) !== "holds" || g.in_scope === false) &&
       (!needle || DIMENSIONS.some((d) => read[d](g).toLowerCase().includes(needle))),
   );
   const group = (list: Grant[], kind: Dimension): [string, Grant[]][] => {
@@ -181,12 +174,12 @@ export function pivot(
   return group(grants, first).map(([label, list]) => ({
     label,
     kind: first,
-    counts: countsOf(model, list),
+    counts: countsOf(list),
     grants: list,
     children: group(list, second).map(([label2, list2]) => ({
       label: label2,
       kind: second,
-      counts: countsOf(model, list2),
+      counts: countsOf(list2),
       grants: list2,
       children: [],
     })),
@@ -245,7 +238,7 @@ export function tree(model: GrantsView): TreeNode {
     } else {
       n.candidates = n.candidate ? 1 : 0;
     }
-    n.counts = countsOf(model, n.grants);
+    n.counts = countsOf(n.grants);
   };
   settle(root);
   return root;
@@ -267,7 +260,7 @@ export function grantsOfFormat(model: GrantsView, format: string): Grant[] {
 /** Who vouches for a format: each contributor once, with the verdict of their grants on it. */
 export function vouchersOf(model: GrantsView, format: string): { name: string; verdict: Verdict; grants: number }[] {
   const by = new Map<string, Verdict[]>();
-  for (const g of grantsOfFormat(model, format)) by.set(g.contributor, [...(by.get(g.contributor) ?? []), grantVerdict(model, g)]);
+  for (const g of grantsOfFormat(model, format)) by.set(g.contributor, [...(by.get(g.contributor) ?? []), grantVerdict(g)]);
   return [...by.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([name, verdicts]) => ({ name, verdict: worst(verdicts) ?? "unknown", grants: verdicts.length }));

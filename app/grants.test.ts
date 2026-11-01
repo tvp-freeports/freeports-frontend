@@ -1,6 +1,7 @@
 import type { GrantsView } from "~/api/types";
 import {
   countsOf,
+  coverageRatio,
   grantVerdict,
   groupedFingerprint,
   identityColours,
@@ -29,11 +30,11 @@ describe("verdicts", () => {
   });
 
   it("holds only on a current file in a counted document under a current adoption", () => {
-    expect(grantVerdict(model, grant("Alice Example", "tests/formats/ALPHA-EN24/out/funds.csv"))).toBe("holds");
-    expect(grantVerdict(model, grant("Bob Example", "tests/formats/BETA-IT24/out/funds.csv"))).toBe("fails"); // changed
-    expect(grantVerdict(model, grant("Bob Example", "tests/formats/BETA-IT24/out/obsolete.csv"))).toBe("fails"); // missing
-    expect(grantVerdict(model, grant("Dave Example", "tests/formats/ALPHA-EN24/out/funds.csv"))).toBe("fails"); // invalid signature
-    expect(grantVerdict(model, grant("Erin Example", "tests/formats/ALPHA-EN24/out/funds_assets.csv"))).toBe("fails"); // stale
+    expect(grantVerdict(grant("Alice Example", "tests/formats/ALPHA-EN24/out/funds.csv"))).toBe("holds");
+    expect(grantVerdict(grant("Bob Example", "tests/formats/BETA-IT24/out/funds.csv"))).toBe("fails"); // changed
+    expect(grantVerdict(grant("Bob Example", "tests/formats/BETA-IT24/out/obsolete.csv"))).toBe("fails"); // missing
+    expect(grantVerdict(grant("Dave Example", "tests/formats/ALPHA-EN24/out/funds.csv"))).toBe("fails"); // invalid signature
+    expect(grantVerdict(grant("Erin Example", "tests/formats/ALPHA-EN24/out/funds_assets.csv"))).toBe("fails"); // stale
   });
 
   it("takes the worst, a warning only alone, nothing as no verdict", () => {
@@ -79,17 +80,31 @@ describe("pivot", () => {
   });
 
   it("counts by verdict", () => {
-    expect(countsOf(model, model.grants)).toEqual({ holds: 7, fails: 7, unknown: 0 });
+    expect(countsOf(model.grants)).toEqual({ holds: 7, fails: 7, unknown: 0 });
   });
 
   it("keeps only what does not hold, or what matches a text", () => {
     const problems = pivot(model, "contributor", "file", { onlyProblems: true }).flatMap((g) => g.grants);
-    expect(problems.every((g) => grantVerdict(model, g) !== "holds" || g.in_scope === false)).toBe(true);
+    expect(problems.every((g) => grantVerdict(g) !== "holds" || g.in_scope === false)).toBe(true);
     expect(pivot(model, "file", "contributor", { text: "claim" }).map((g) => g.label)).toEqual(["docs/claim.md"]);
   });
 
   it("refuses one dimension twice", () => {
     expect(() => pivot(model, "file", "file")).toThrow();
+  });
+});
+
+describe("coverageRatio", () => {
+  it("is granted over candidates, and nothing without a candidate", () => {
+    expect(coverageRatio({ candidates: 4, granted: 1 })).toBe(0.25);
+    expect(coverageRatio({ candidates: 0, granted: 0 })).toBeNull();
+  });
+});
+
+describe("a place in the part", () => {
+  it("is no address to link to", () => {
+    expect(pageUrl("run.json › methodologies › run_production")).toBeNull();
+    expect(pageUrl("https://docs.example.org/a.html")).toBe("https://docs.example.org/a.html");
   });
 });
 

@@ -241,7 +241,7 @@ export const en = {
     totalsLabel: "Grants",
     statusWord: { passing: "passing", failing: "failing" } as Record<string, string>,
     coverage: "Covered",
-    coverageValue: (granted: number, candidates: number) => `${granted} of the ${candidates} files the methodologies cover are granted`,
+    coverageValue: (granted: number, candidates: number) => `${granted} of the ${candidates} files the methodologies cover have a grant that holds`,
     totals: (grants: number, files: number, people: number, methodologies: number) =>
       `${grants} ${plural(grants, "grant", "grants")} on ${files} ${plural(files, "file", "files")}, by ${people} ${plural(people, "contributor", "contributors")}, under ${methodologies} ${plural(methodologies, "methodology", "methodologies")}`,
     generalMethodology: "General methodology",
@@ -263,7 +263,8 @@ export const en = {
     notGranted: "not granted",
     candidate: "covered by a methodology, granted by nobody",
     outside: "outside the paths its methodology declares",
-    notCounted: "not counted: its document's signature or version does not hold",
+    notCounted: "not counted: its document's schema, signature or version does not hold",
+    schemaInvalid: "schema invalid",
     recorded: "recorded hash",
     contributor: "Contributor",
     key: "Key",

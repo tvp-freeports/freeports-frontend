@@ -319,7 +319,8 @@ def grants_model(spec: dict, formats: list[str]) -> dict:
         document = f"validation/{name.lower().replace(' ', '_')}.yaml"
         paths = [f"tests/formats/{f}/out/{o}" for f in formats for o in files] or spec.get("files", [])
         mine = [{"path": p, "sha256": sha(p), "methodology": methodologies[i % len(methodologies)],
-                 "contributor": name, "document": document, "state": "current", "in_scope": True}
+                 "contributor": name, "document": document, "state": "current", "in_scope": True,
+                 "verdict": "holds"}
                 for i, p in enumerate(paths)]
         grants += mine
         contributors.append({"name": name, "email": email, "pubkey_id": hashlib.sha1(email.encode()).hexdigest().upper(),
@@ -327,7 +328,7 @@ def grants_model(spec: dict, formats: list[str]) -> dict:
                              "schema": "valid", "signature": "valid", "signer_key": key,
                              "signed_by": hashlib.sha1(email.encode()).hexdigest().upper(),
                              "signed_at": "2025-10-08T12:00:00Z",
-                             "version": "current", "counted": True, "grants": len(mine), "methodologies": methodologies})
+                             "version": "current", "counted": True, "methodologies": methodologies})
     candidates = sorted({f"tests/formats/{f}/out/{o}" for f in formats for o in spec.get("outputs", [])})
     names = sorted({m for c in contributors for m in c["methodologies"]})
 
@@ -339,31 +340,25 @@ def grants_model(spec: dict, formats: list[str]) -> dict:
         return {
             "name": name,
             "state": "resolved", "uri": f"{DOCS}/methodologies/{page}.rst.txt", "sha256": sha(name),
-            "origin": "network", "location": f"{DOCS}/methodologies/{page}.rst.txt", "declares_paths": declares,
-            "matches_nothing": False if declares else None,
+            "origin": "network",
             "patterns": [{"pattern": "tests/formats/**/out/*.csv",
                           "prose": "The reference output of a format's test suite."}] if declares else [],
             "adoptions": [{"contributor": c["name"], "document": c["document"], "sha256": sha(name), "state": "current"}
                           for c in contributors if name in c["methodologies"]],
-            "grants": len(mine),
-            "coverage": {"candidates": len(candidates), "granted": len(granted),
-                         "ratio": len(granted) / len(candidates)} if declares and candidates else None,
+            "coverage": {"candidates": len(candidates), "granted": len(granted)} if declares and candidates else None,
             "candidates": candidates if declares and candidates else None,
         }
 
     covered = {g["path"] for g in grants} & set(candidates)
     return {
-        "repository": {"root": "/srv/deployer/checkout", "name": "demo"},
+        "repository": {"root": "/srv/deployer/checkout/demo"},
         "sources": [f"{DOCS}/*.rst.txt"],
         "general_methodology": {"state": "resolved", "uri": f"{DOCS}/general_methodology.rst.txt",
                                 "sha256": sha("general methodology"), "origin": "network"},
         "contributors": contributors,
         "methodologies": [methodology(n) for n in names],
         "grants": grants,
-        "coverage": {"candidates": len(candidates), "granted": len(covered),
-                     "ratio": len(covered) / len(candidates) if candidates else None},
-        "totals": {"contributors": len(contributors), "methodologies": len(names), "grants": len(grants),
-                   "files": len({g["path"] for g in grants})},
+        "coverage": {"candidates": len(candidates), "granted": len(covered)},
         "status": "passing",
     }
 
@@ -419,33 +414,31 @@ def output_grants_model() -> dict:
             "name": name, "email": email, "pubkey_id": pubkey, "document": document,
             "location": {"file": "run.json", "keys": ["validation", "documents", key]},
             "schema": "valid", "signature": "valid", "signer_key": "valid", "signed_by": pubkey,
-            "signed_at": signed_at, "version": "current", "counted": True, "grants": 1,
+            "signed_at": signed_at, "version": "current", "counted": True,
             "methodologies": [methodology],
         })
         grants.append({"path": "run.json", "sha256": record_hash(), "methodology": methodology,
-                       "contributor": name, "document": document, "state": "current", "in_scope": True})
+                       "contributor": name, "document": document, "state": "current", "in_scope": True,
+                       "verdict": "holds"})
     signers = {m: [(name, f"run.json › documents › {key}") for key, name, _, adopted, _ in RECORD_SIGNERS if adopted == m]
                for m in (k.replace("_", " ") for k in CARRIED)}
     methodologies = [{
         "name": name, "state": "resolved", "uri": f"run.json › methodologies › {key}",
-        "sha256": carried_sha256(name), "origin": "internal", "location": f"run.json › methodologies › {key}",
-        "declares_paths": True, "matches_nothing": False,
+        "sha256": carried_sha256(name), "origin": "internal",
         "patterns": [{"pattern": "run.json", "prose": "The run record that carries this text."}],
         "adoptions": [{"contributor": who, "document": document, "sha256": carried_sha256(name), "state": "current"}
                       for who, document in signers[name]],
-        "grants": len(signers[name]), "coverage": {"candidates": 1, "granted": 1 if signers[name] else 0,
-                                                   "ratio": 1.0 if signers[name] else 0.0},
+        "coverage": {"candidates": 1, "granted": 1 if signers[name] else 0},
         "candidates": ["run.json"],
     } for key, name in ((k, k.replace("_", " ")) for k in CARRIED)]
     return {
-        "repository": {"root": "/srv/deployer/output", "name": "output", "kind": "file",
-                       "container": "run.json", "key": "validation", "structure": "structured"},
+        "repository": {"root": "/srv/deployer/output", "kind": "file", "container": "run.json",
+                       "structure": "structured"},
         "sources": [f"{DOCS}/*.rst.txt"],
         "general_methodology": {"state": "resolved", "uri": f"{DOCS}/general_methodology.rst.txt",
                                 "sha256": sha("general methodology"), "origin": "network"},
         "contributors": contributors, "methodologies": methodologies, "grants": grants,
-        "coverage": {"candidates": 1, "granted": 1, "ratio": 1.0},
-        "totals": {"contributors": 2, "methodologies": len(methodologies), "grants": 2, "files": 1},
+        "coverage": {"candidates": 1, "granted": 1},
         "status": "passing",
     }
 
@@ -458,7 +451,7 @@ def granted_fingerprint(model: dict) -> str:
 
 
 def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256: str) -> dict:
-    """The run record `freeports --record` writes (schema v3 of the engine's
+    """The run record `freeports --record` writes (schema v4 of the engine's
     `run-record.schema.json`), with the hashes of the files just written: the node checks the
     outputs and the input-db against it. Two jobs, so the target lists are a union. The
     validation documents are not real: the node shows who they name, it never verifies them."""
@@ -483,15 +476,13 @@ def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256
         }
 
     return {
-        "schema": "v3",
+        "schema": "v4",
         "generated_at": "2025-10-01T09:30:00Z",
-        "duration_s": 742.5,
         "engine": {
             "version": ENGINE_VERSION,
             "api_version": "1.0",
             "modified": False,
             "fingerprints": {"declared": engine, "computed": dict(engine)},
-            "build_profile": "release",
             "python": "3.12.0",
             "pymupdf": "1.27.2.3",
             "platform": {"os": "linux", "arch": "x86_64"},
@@ -515,8 +506,6 @@ def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256
         "configuration": {
             "out_profile": "regular",
             "out_flags": {"separate_out": False, "archive": False},
-            "non_functional": {"parallelism": {"jobs": "auto", "pages": "auto"}, "verbosity": "info",
-                               "save_pdf": False},
         },
         "jobs": [job(0, targets[:2], reports[:half]), job(1, targets, reports[half:])],
         # Every output file but the log and the record itself.

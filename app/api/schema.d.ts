@@ -453,7 +453,10 @@ export interface components {
             document: string;
             /** @description The hash of the text the contributor adopted. */
             sha256: string | null;
-            /** @description `current`, or `changed` when the published text is no longer the one adopted. */
+            /**
+             * @description `current`; `changed` when the published text is no longer the one adopted; `unknown` when
+             *     it could not be read.
+             */
             state: string;
         };
         AssetsView: {
@@ -498,9 +501,9 @@ export interface components {
             /** @description The document, relative to the part's root; inside a container, `<file> › <key>`. */
             document: string;
             location: components["schemas"]["Location"];
-            /** @description `valid` when the document has the protocol's shape. */
+            /** @description `valid` when the document has the protocol's shape, else `invalid`. */
             schema: string;
-            /** @description `valid`, `invalid`, `unsigned`, … — as the deployer's keyring found it. */
+            /** @description `valid`, `invalid` or `missing` — as the deployer's keyring found it. */
             signature: string;
             /**
              * @description What the deployer's keyring said of the signing key: `valid`, `expired`, `revoked`, `null`
@@ -511,12 +514,13 @@ export interface components {
             signed_by: string | null;
             /** @description When the signature was made (RFC 3339), when it could be told. */
             signed_at: string | null;
-            /** @description `current`, or `stale` when the document states an older general methodology. */
+            /**
+             * @description `current`; `stale` when the document states another general methodology than the one read;
+             *     `unknown` when that text could not be reached.
+             */
             version: string;
-            /** @description Whether its grants count: a valid signature and a current version. */
+            /** @description Whether its grants count: a valid schema, a valid signature and a version not `stale`. */
             counted: boolean;
-            /** Format: int64 */
-            grants: number;
             /** @description The names of the methodologies it adopts. */
             methodologies: string[];
         };
@@ -752,24 +756,26 @@ export interface components {
              *     be looked at.
              */
             in_scope: boolean | null;
+            /** @description `holds`, `fails` or `unknown`: whether the grant stands, as `collect` concluded. */
+            verdict: string;
         };
         GrantCoverage: {
             /** Format: int64 */
             candidates: number;
-            /** Format: int64 */
-            granted: number;
             /**
-             * Format: double
-             * @description `granted / candidates`; `null` without candidates.
+             * Format: int64
+             * @description How many of them have a grant that holds.
              */
-            ratio: number | null;
+            granted: number;
         };
         GrantMethodology: {
             name: string;
-            /** @description Whether the paths it declares cover no file at all; `null` when it declares none. */
-            matches_nothing: boolean | null;
             state: string;
-            /** @description Where the text is published; `null` when it was read from the deployer's own files. */
+            /**
+             * @description Where the text is published, or where the part carries it
+             *     (`run.json › methodologies › run_production`); `null` when it was read from the deployer's
+             *     own files.
+             */
             uri: string | null;
             sha256: string | null;
             /**
@@ -777,23 +783,15 @@ export interface components {
              *     or `local`: where `collect` read it.
              */
             origin: string | null;
-            /**
-             * @description Where a text the part carries is in it (`run.json › methodologies › run_production`);
-             *     `null` for any other origin, whose location is one of the deployer's paths or the `uri`.
-             */
-            location: string | null;
-            /** @description Whether the page declares the paths its grants may cover. */
-            declares_paths: boolean | null;
             /** @description The paths it declares, each with its author's gloss. */
             patterns: components["schemas"]["Pattern"][];
             /** @description Who adopted which version of the text. */
             adoptions: components["schemas"]["Adoption"][];
-            /** Format: int64 */
-            grants: number;
             coverage: null | components["schemas"]["GrantCoverage"];
             /** @description The files its declared paths cover; `null` when it declares none. */
             candidates: string[] | null;
         };
+        /** @description What a summary counts of the model, so that it can be read without the model. */
         GrantTotals: {
             /** Format: int64 */
             contributors: number;
