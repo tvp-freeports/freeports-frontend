@@ -547,8 +547,13 @@ export interface components {
         /** @description The `freeports` engine that ran. */
         Engine: {
             version: string;
-            /** @description The plugin API it offers formats repositories. */
-            api_version: string;
+            /**
+             * @description The version of each area that identifies it and has one, by area: `plugin`, the area
+             *     formats repositories require.
+             */
+            versions: {
+                [key: string]: string;
+            };
             /** @description Built from sources other than the ones its version declares. */
             modified: boolean;
         };
@@ -656,8 +661,13 @@ export interface components {
             url: string | null;
             description: string | null;
             version: string | null;
-            /** @description The engine plugin API the repository is written against. */
-            requires_api: string | null;
+            /**
+             * @description The areas of the tools the repository needs (`info.requires`): `component.area` to
+             *     `MAJOR.MINOR`, such as `freeports.plugin`.
+             */
+            requires: {
+                [key: string]: string;
+            } | null;
             validation_sha256: string | null;
             /** @description The run used a tree whose files are not the ones its version declares. */
             modified: boolean | null;

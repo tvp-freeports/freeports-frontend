@@ -101,7 +101,11 @@ export default function Method() {
                   <span>
                     freeports <span className="text-ink-2">{trace.engine.version}</span>
                   </span>
-                  <span className="text-xs text-muted">{t.method.pluginApi(trace.engine.api_version)}</span>
+                  {Object.entries(trace.engine.versions).map(([area, version]) => (
+                    <span key={area} className="text-xs text-muted">
+                      {t.method.areaVersion(area, version)}
+                    </span>
+                  ))}
                   <Modified modified={trace.engine.modified} />
                 </div>
               </div>
@@ -121,7 +125,11 @@ export default function Method() {
                     (repo.description ?? t.method.unknown)
                   )}
                   {repo.version && <span className="text-ink-2">{repo.version}</span>}
-                  {repo.requires_api && <span className="text-xs text-muted">{t.method.requiresApi(repo.requires_api)}</span>}
+                  {Object.entries(repo.requires ?? {}).map(([area, version]) => (
+                    <span key={area} className="text-xs text-muted">
+                      {t.method.requiresArea(area, version)}
+                    </span>
+                  ))}
                   <Modified modified={repo.modified} />
                 </div>
                 <div className="text-xs text-muted">

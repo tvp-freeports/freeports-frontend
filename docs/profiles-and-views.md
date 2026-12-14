@@ -90,9 +90,9 @@ The footer names each part's grants and how many do not hold.
 
 ## Data & method
 
-- **Traceability panel**, from `/traceability`: the freeports engine (version, plugin API, and
-  whether it was built from modified files); the format repository (link, description, version,
-  the plugin API it requires, `validation_sha256` from its `package.yaml`, modified or not); the
+- **Traceability panel**, from `/traceability`: the freeports engine (version, the version of its
+  `plugin` area, and whether it was built from modified files); the format repository (link,
+  description, version, the tool areas it requires such as `freeports.plugin 1.3`, `validation_sha256` from its `package.yaml`, modified or not); the
   input database version and sha256, and whether the node found it *verified* (same files as the
   run), only *declared* (same declared version and fingerprints, different files) or could not
   check it; whether the outputs served are the run's, with a link to the run record

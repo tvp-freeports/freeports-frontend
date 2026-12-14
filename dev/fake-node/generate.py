@@ -451,11 +451,11 @@ def granted_fingerprint(model: dict) -> str:
 
 
 def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256: str) -> dict:
-    """The run record `freeports --record` writes (schema v4 of the engine's
+    """The run record `freeports --record` writes (schema v5 of the engine's
     `run-record.schema.json`), with the hashes of the files just written: the node checks the
     outputs and the input-db against it. Two jobs, so the target lists are a union. The
     validation documents are not real: the node shows who they name, it never verifies them."""
-    engine = {"core": "d" * 64, "dependencies": "e" * 64, "plugin_api": "f" * 64}
+    engine = {"core": "d" * 64, "dependencies": "e" * 64, "plugin": "f" * 64}
     formats = {"content": "a" * 64, "metadata": "b" * 64, "tests": "c" * 64}
     targets = [name for name, _, _, target in LISTS if target]
     half = len(reports) // 2
@@ -476,11 +476,11 @@ def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256
         }
 
     return {
-        "schema": "v4",
+        "schema": "v5",
         "generated_at": "2025-10-01T09:30:00Z",
         "engine": {
             "version": ENGINE_VERSION,
-            "api_version": "1.0",
+            "versions": {"plugin": "1.0"},
             "modified": False,
             "fingerprints": {"declared": engine, "computed": dict(engine)},
             "python": "3.12.0",
@@ -491,7 +491,7 @@ def run_record(output: Path, meta: dict, reports: list[tuple], validation_sha256
             "url": "https://example.org/freeports-formats-demo",
             "description": "Demo formats (fake data)",
             "version": FORMATS_VERSION,
-            "requires_api": "1.0",
+            "requires": {"freeports.plugin": "1.0"},
             "validation_sha256": validation_sha256,
             "modified": False,
             "fingerprints": {"declared": formats, "computed": dict(formats)},
